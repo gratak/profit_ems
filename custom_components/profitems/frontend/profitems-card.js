@@ -7,7 +7,7 @@
  * Copyright (c) 2026 gratak. PolyForm Noncommercial License 1.0.0, see LICENSE.
  */
 (() => {
-  const CARD_VERSION = "0.3.0";
+  const CARD_VERSION = "0.4.0";
   const TZ = "Europe/Warsaw";
   const SVG = "http://www.w3.org/2000/svg";
 
@@ -22,7 +22,11 @@
       tomorrowLater: "Ceny na jutro pojawiają się po południu", planTomorrow: "Plan na jutro pojawi się o 22:00",
       history: "Praca magazynu", yesterday: "Wczoraj", charged: "Ładowanie", discharged: "Rozładowanie",
       historyEmpty: "Magazyn jeszcze nic dziś nie robił.", historyNote: "Ceny RCE netto; kwota to wartość energii pobranej z sieci lub do niej oddanej.",
-      fromGrid: "z sieci", toGrid: "do sieci", avg: "śr.",
+      fromGrid: "z sieci", toGrid: "do sieci", avg: "śr.", byTariff: "wg taryfy",
+      historyNoteTariff: "Kwota to koszt energii pobranej z sieci według Twojej taryfy (Energy Bill) albo wartość energii oddanej. Gdzie taryfy brak, liczona jest cena RCE netto.",
+      bill: "Rachunek za prąd", billForecast: "Prognoza na okres", billRange: (lo, hi) => `prawdopodobnie ${lo}–${hi}`,
+      billSoFar: "Do zapłaty dotychczas", billDeposit: "Depozyt", billBank: "Magazyn energii", billNow: "Teraz",
+      billDays: (a, b) => `dzień ${a} z ${b}`,
       historySum: (c, cp, dch, dp) => `Naładowano ${c}${cp ? ` po śr. ${cp}` : ""}, oddano ${dch}${dp ? ` po śr. ${dp}` : ""}.`,
       profit: "Zysk dziś", total: "Razem", fromPanels: "Z paneli", fromSystem: "Z systemu ProfitEMS",
       profitNote: (hm) => `Wyliczenie ProfitEMS, tak jak w aplikacji. Stan na ${hm}.`,
@@ -55,7 +59,7 @@
       ed: {
         device: "Bramka ProfitEMS", theme: "Motyw", title: "Tytuł", weather_entity: "Encja pogody", show_weather: "Pogoda w motywie",
         price_resolution: "Ceny", show_status: "Status", show_moment: "Opis chwili", show_prices: "Ceny i plan",
-        show_value: "Bilans dnia", show_history: "Praca magazynu", show_signals: "Sygnały", load_fonts: "Czcionki motywu z Google Fonts",
+        show_value: "Bilans dnia", show_history: "Praca magazynu", show_bill: "Rachunek (Energy Bill)", show_signals: "Sygnały", load_fonts: "Czcionki motywu z Google Fonts",
         auto: "Jak w danych (godzina albo 15 minut)", hour: "Uśrednione do godzin",
       },
     },
@@ -68,7 +72,11 @@
       tomorrowLater: "Tomorrow's prices are published in the afternoon", planTomorrow: "The plan for tomorrow appears at 22:00",
       history: "Battery activity", yesterday: "Yesterday", charged: "Charging", discharged: "Discharging",
       historyEmpty: "The battery has not done anything yet today.", historyNote: "Net RCE prices; the amount is the value of the energy taken from or sent to the grid.",
-      fromGrid: "from the grid", toGrid: "to the grid", avg: "avg",
+      fromGrid: "from the grid", toGrid: "to the grid", avg: "avg", byTariff: "by tariff",
+      historyNoteTariff: "The amount is the cost of energy taken from the grid at your tariff (Energy Bill) or the value of energy sent to it. Where no tariff price is known, the net RCE price is used.",
+      bill: "Electricity bill", billForecast: "Forecast for the period", billRange: (lo, hi) => `likely ${lo}–${hi}`,
+      billSoFar: "To pay so far", billDeposit: "Deposit", billBank: "Energy bank", billNow: "Now",
+      billDays: (a, b) => `day ${a} of ${b}`,
       historySum: (c, cp, dch, dp) => `Charged ${c}${cp ? ` at avg ${cp}` : ""}, discharged ${dch}${dp ? ` at avg ${dp}` : ""}.`,
       profit: "Profit today", total: "Total", fromPanels: "From the panels", fromSystem: "From ProfitEMS",
       profitNote: (hm) => `Calculated by ProfitEMS, as in the app. As of ${hm}.`,
@@ -101,7 +109,7 @@
       ed: {
         device: "ProfitEMS gateway", theme: "Theme", title: "Title", weather_entity: "Weather entity", show_weather: "Weather in the theme",
         price_resolution: "Prices", show_status: "Status", show_moment: "Moment", show_prices: "Prices and plan",
-        show_value: "Today's balance", show_history: "Battery activity", show_signals: "Signals", load_fonts: "Theme fonts from Google Fonts",
+        show_value: "Today's balance", show_history: "Battery activity", show_bill: "Bill (Energy Bill)", show_signals: "Signals", load_fonts: "Theme fonts from Google Fonts",
         auto: "As in the data (hour or 15 minutes)", hour: "Averaged to hours",
       },
     },
@@ -220,7 +228,7 @@
       if (config.theme && !THEMES[config.theme]) throw new Error(`Unknown theme: ${config.theme}`);
       this._config = {
         theme: "diorama", show_weather: true, price_resolution: "auto", show_status: true, show_moment: true,
-        show_prices: true, show_value: true, show_history: true, show_signals: true, load_fonts: false, ...config,
+        show_prices: true, show_value: true, show_history: true, show_bill: true, show_signals: true, load_fonts: false, ...config,
       };
       this._sel = null;
       this._day = "today";
@@ -267,6 +275,27 @@
       return found;
     }
 
+    // The Energy Bill integration (bill simulation), when installed: its entities by translation key.
+    _bill() {
+      const hass = this._hass;
+      if (!hass?.entities) return null;
+      const ids = {};
+      for (const e of Object.values(hass.entities)) {
+        if (e.platform === "energy_bill" && e.translation_key && !ids[e.translation_key]) ids[e.translation_key] = e.entity_id;
+      }
+      const f = ids.forecast_to_pay && hass.states[ids.forecast_to_pay];
+      if (!f) return null;
+      const v = (k) => (ids[k] ? num(hass.states[ids[k]]?.state) : null);
+      const a = f.attributes || {};
+      return {
+        forecast: num(f.state), low: num(a.range_low), high: num(a.range_high), period: a.period,
+        days: num(a.days_elapsed), total: num(a.days_total), scheme: a.scheme,
+        soFar: v("to_pay_so_far"), deposit: v("deposit_balance"), bank: v("energy_bank"),
+        zone: ids.tariff_zone ? hass.states[ids.tariff_zone]?.state : null, buy: v("buy_price"),
+        ids,
+      };
+    }
+
     _weatherEntity() {
       if (!this._config.show_weather) return null;
       if (this._config.weather_entity) return this._config.weather_entity;
@@ -279,6 +308,7 @@
       const ids = Object.values(this._entities()).filter((v) => typeof v === "string" && v.includes("."));
       const w = this._weatherEntity();
       if (w) ids.push(w);
+      for (const e of Object.values(hass.entities || {})) if (e.platform === "energy_bill") ids.push(e.entity_id);
       ids.push("sun.sun");
       return ids.map((id) => hass.states[id]?.last_updated || "").join("|");
     }
@@ -316,6 +346,7 @@
         history: ids.battery_activity ? {
           hours: st("battery_activity").attributes?.hours || [], sessions: st("battery_activity").attributes?.sessions || [],
         } : null,
+        bill: this._bill(),
         profit: ids.value_today && val("value_today") !== null ? {
           total: val("value_today"), panels: num(st("value_today").attributes?.from_panels),
           system: num(st("value_today").attributes?.from_system), sale: num(st("value_today").attributes?.export_revenue),
@@ -380,6 +411,7 @@
             ${c.show_moment ? `<p class="moment" data-label="${esc(t.forecast)}">${esc(m.main)}${m.next ? `<small>${esc(m.next)}</small>` : ""}</p>` : ""}
             ${c.show_prices ? this._timeline(theme, d) : ""}
             ${c.show_value && d.value.hasValue ? this._value(d) : ""}
+            ${c.show_bill && d.bill ? this._billSection(d) : ""}
             ${c.show_history && d.history ? this._history(theme, d) : ""}
             ${c.show_signals ? this._signals(d) : ""}
           </div>`;
@@ -460,6 +492,23 @@
       </section>`;
     }
 
+    _billSection(d) {
+      const t = this._t, b = d.bill;
+      const pct = b.days !== null && b.total ? clamp((b.days / b.total) * 100, 0, 100) : null;
+      const cell = (label, value, extra = "") => `<div><span>${label}</span><b>${value}</b>${extra}</div>`;
+      const store = b.scheme === "net_metering"
+        ? (b.bank !== null ? cell(t.billBank, `${this._n(b.bank, 1)}\u00a0kWh`) : "")
+        : (b.deposit !== null ? cell(t.billDeposit, this._pln(b.deposit, false)) : "");
+      const now = b.buy !== null ? cell(t.billNow, this._zl(b.buy), b.zone && !["unknown", "unavailable"].includes(b.zone) ? `<small>${esc(b.zone)}</small>` : "") : "";
+      return `<section class="value bill">
+        <div class="tl-head"><h3>${t.bill}</h3>${b.period ? `<small class="bill-period">${esc(b.period)}</small>` : ""}</div>
+        <div class="bill-main"><span>${t.billForecast}</span><b>${this._pln(b.forecast, false)}</b>
+          ${b.low !== null && b.high !== null ? `<small>${t.billRange(this._n(b.low, 0), this._n(b.high, 0) + "\u00a0zł")}</small>` : ""}</div>
+        ${pct !== null ? `<div class="bill-bar" role="img" aria-label="${t.billDays(b.days, b.total)}"><i style="width:${pct.toFixed(1)}%"></i></div><small class="bill-days">${t.billDays(b.days, b.total)}</small>` : ""}
+        <div class="value-row">${cell(t.billSoFar, this._pln(b.soFar, false))}${store}${now}</div>
+      </section>`;
+    }
+
     _history(T, d) {
       const t = this._t, V = T.vars;
       const todayKey = wParts(new Date()).day;
@@ -501,11 +550,15 @@
         const range = `${wParts(new Date(x.start)).hm}–${wParts(new Date(x.end)).hm === "00:00" ? "24:00" : wParts(new Date(x.end)).hm}`;
         const grid = x.grid_kwh >= 0.05 ? ` · ${kwh(x.grid_kwh)} ${charging ? t.fromGrid : t.toGrid}` : "";
         const soc = x.soc_start !== null && x.soc_end !== null && x.soc_start !== undefined ? ` · ${Math.round(x.soc_start)}→${Math.round(x.soc_end)}%` : "";
-        const value = x.value_pln !== null && x.grid_kwh >= 0.05 ? `<b class="${charging ? "" : "good"}">${charging ? "−" : "+"}${this._n(Math.abs(x.value_pln), 2)}\u00a0zł</b>` : "<b></b>";
+        // Your own tariff (Energy Bill) when known, otherwise the RCE price.
+        const tariff = x.tariff_price !== null && x.tariff_price !== undefined;
+        const amount = tariff ? x.tariff_value_pln : x.value_pln;
+        const priceText = tariff ? `${t.avg} ${this._zl(x.tariff_price)}<em>${t.byTariff}</em>` : x.average_price !== null ? `${t.avg} ${this._zl(x.average_price)}` : "";
+        const value = amount !== null && amount !== undefined && x.grid_kwh >= 0.05 ? `<b class="${charging ? "" : "good"}">${charging ? "−" : "+"}${this._n(Math.abs(amount), 2)}\u00a0zł</b>` : "<b></b>";
         return `<li style="--m:${charging ? V.bat : V.pv}">
           <span class="hs-time">${range}</span>
           <span class="hs-what"><i></i>${esc(label)}<small>${charging ? "+" : "−"}${kwh(x.energy_kwh)}${grid}${soc}</small></span>
-          <span class="hs-price">${x.average_price !== null ? `${t.avg} ${this._zl(x.average_price)}` : ""}${value}</span>
+          <span class="hs-price">${priceText}${value}</span>
         </li>`;
       }).join("");
       const sum = (kind) => {
@@ -522,7 +575,7 @@
         <div class="legend"><span style="--m:${V.bat}">${t.charged}</span><span style="--m:${V.pv}">${t.discharged}</span><span class="dash">${t === TEXTS.pl ? "cena RCE" : "RCE price"}</span></div>
         <p class="hist-sum">${t.historySum(c, cp, dch, dp)}</p>
         <ul class="hist-list">${rows}</ul>
-        <p class="hist-note">${t.historyNote}</p>
+        <p class="hist-note">${sess.some((x) => x.tariff_price !== null && x.tariff_price !== undefined) ? t.historyNoteTariff : t.historyNote}</p>
       </section>`;
     }
 
@@ -926,6 +979,16 @@
     .value-row.four .bal b { font-size: 22px; }
     .value .good { color: var(--c-good); } .value .bad { color: var(--c-bad); }
     .value p { margin: 0; font-size: 11px; color: var(--c-muted); line-height: 1.35; }
+    .bill .tl-head { align-items: baseline; }
+    .bill-period { color: var(--c-muted); font-size: 12px; font-family: var(--c-num); }
+    .bill-main { display: grid; gap: 1px; }
+    .bill-main span { font-size: 11px; color: var(--c-muted); }
+    .bill-main b { font-family: var(--c-num); font-size: 24px; }
+    .bill-main small { font-size: 12px; color: var(--c-muted); }
+    .bill-bar { height: 6px; border-radius: 999px; background: var(--c-track); overflow: hidden; }
+    .bill-bar i { display: block; height: 100%; border-radius: inherit; background: var(--c-accent); }
+    .bill-days { font-size: 11px; color: var(--c-muted); margin-top: -2px; }
+    .value-row small { display: block; }
     .hist .lbl { font-size: 8.5px; fill: var(--c-muted); font-family: var(--c-num); }
     .hist svg { display: block; width: 100%; height: auto; overflow: visible; }
     .legend span.dash::before { height: 0; width: 12px; border-top: 1.5px dashed var(--c-muted); background: none; border-radius: 0; vertical-align: 3px; }
@@ -939,6 +1002,8 @@
     .hs-what small { grid-column: 2; font-weight: 500; color: var(--c-muted); font-size: 11px; }
     .hs-price { display: grid; justify-items: end; font-size: 11px; color: var(--c-muted); white-space: nowrap; }
     .hs-price b { font-family: var(--c-num); font-size: 13px; color: var(--c-text); }
+    .hs-price em { font-style: normal; font-size: 10px; }
+    .bill .value-row { align-items: end; }
     .hs-price b.good { color: var(--c-good); }
     .signals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .sig { min-width: 0; padding: 9px 10px; border-radius: var(--c-tr); background: var(--c-surface); border: 1px solid var(--c-border); display: grid; gap: 2px; }
@@ -1061,11 +1126,11 @@
         { name: "title", selector: { text: {} } },
         { name: "weather_entity", selector: { entity: { domain: "weather" } } },
         { name: "price_resolution", selector: { select: { options: [{ value: "auto", label: ed.auto }, { value: "hour", label: ed.hour }] } } },
-        { type: "grid", name: "", schema: ["show_weather", "show_status", "show_moment", "show_prices", "show_value", "show_history", "show_signals", "load_fonts"].map((name) => ({ name, selector: { boolean: {} } })) },
+        { type: "grid", name: "", schema: ["show_weather", "show_status", "show_moment", "show_prices", "show_value", "show_history", "show_bill", "show_signals", "load_fonts"].map((name) => ({ name, selector: { boolean: {} } })) },
       ];
       this._form.data = {
         theme: "diorama", show_weather: true, price_resolution: "auto", show_status: true, show_moment: true,
-        show_prices: true, show_value: true, show_history: true, show_signals: true, load_fonts: false, ...this._config,
+        show_prices: true, show_value: true, show_history: true, show_bill: true, show_signals: true, load_fonts: false, ...this._config,
       };
     }
   }

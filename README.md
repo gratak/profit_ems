@@ -53,7 +53,7 @@ weather_entity: weather.dom
 | `weather_entity` | pierwsza encja `weather.*` | Pogoda pokazywana w motywie: chmury, deszcz, śnieg, mgła, burza |
 | `show_weather` | `true` | `false` wyłącza pogodę w motywie |
 | `price_resolution` | `auto` | `hour` uśrednia ceny 15-minutowe do godzin |
-| `show_status`, `show_moment`, `show_prices`, `show_value`, `show_history`, `show_signals` | `true` | Sekcje karty |
+| `show_status`, `show_moment`, `show_prices`, `show_value`, `show_bill`, `show_history`, `show_signals` | `true` | Sekcje karty (`show_bill` tylko z Energy Bill) |
 | `load_fonts` | `false` | `true` pobiera czcionki motywu z Google Fonts. Domyślnie karta używa czcionek urządzenia i z niczym się nie łączy |
 | `language` | język Home Assistant | `pl` albo `en` |
 
@@ -62,6 +62,13 @@ Pora dnia w motywie Diorama wynika z położenia słońca (`sun.sun`). Karta czy
 **Mapa cen i planu** pokazuje ceny RCE dziś i jutro, plan pracy systemu w kolorach trybów, bieżący moment i najtańszą godzinę. Najedź na słupek albo go dotknij, żeby zobaczyć cenę i tryb w tym okresie. Ceny 15-minutowe są rysowane jako cienkie słupki, z osią w godzinach.
 
 **Praca magazynu** pokazuje na wykresie, w których godzinach magazyn się ładował (słupki w górę), a w których oddawał energię (w dół), na tle ceny RCE. Pod spodem jest lista okresów, np. „01:00–05:00 Ładowanie z sieci, +12,4 kWh, śr. 0,32 zł/kWh, −4,48 zł”. Kwota to wartość energii pobranej z sieci albo do niej oddanej, po cenie RCE netto. Historię zbiera integracja z odczytów co 5 minut, od chwili instalacji, i przechowuje 7 dni.
+
+**Współpraca z Energy Bill.** Jeśli masz zainstalowaną integrację [Energy Bill](https://github.com/gratak/ha-energy-bill) (symulacja rachunku za prąd), karta ProfitEMS wykorzystuje ją sama, bez konfiguracji:
+
+- sekcja **Rachunek za prąd** pokazuje prognozę rachunku na okres rozliczeniowy z zakresem, postęp okresu, kwotę do zapłaty dotychczas, depozyt (albo magazyn energii przy net-meteringu) i bieżącą strefę z ceną zakupu; wyłączysz ją opcją `show_bill: false`;
+- **Praca magazynu** wycenia ładowanie z sieci po cenie z Twojej taryfy (strefy, dystrybucja, VAT), a nie po RCE. Ceny są zapisywane godzina po godzinie od chwili, gdy obie integracje działają razem.
+
+Energy Bill może z kolei korzystać z danych ProfitEMS: jako liczniki poboru i oddania wskaż w nim *Pobór z sieci dziś* i *Oddawanie do sieci dziś*, a jako cenę RCE czujnik *Cena RCE*.
 
 **Zysk dziś** karta bierze z ProfitEMS: to ta sama wartość co „Zysk dzisiaj” w aplikacji, z podziałem na zysk z paneli, z pracy systemu i ze sprzedaży, przeliczana co godzinę. Gdy ProfitEMS jej nie podaje (np. nieobsługiwana taryfa), karta pokazuje **bilans dnia wg RCE**, czyli szacunek: energia liczona z odczytów co 5 minut, wyceniona po cenie RCE netto z chwili odczytu, bez opłat dystrybucyjnych i podatków.
 

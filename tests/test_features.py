@@ -474,3 +474,51 @@ async def test_battery_history_follows_the_readings(hass, aioclient_mock, freeze
     (session,) = attributes["sessions"]
     assert session["activity"] == "charging"
     assert session["mode"] == "ladowanie_z_sieci"
+
+
+def test_sessions_use_tariff_prices_for_grid_energy():
+    from custom_components.profitems.history import sessions  # noqa: PLC0415
+
+    hours = [
+        {
+            "start": f"2026-11-02T0{h}:00:00+01:00", "end": f"2026-11-02T0{h + 1}:00:00+01:00",
+            "charge_kwh": 3.0, "discharge_kwh": 0.0, "import_kwh": imp, "export_kwh": 0.0,
+            "price": 0.3, "mode": "ladowanie_z_sieci", "soc_start": 20, "soc_end": 40,
+            "buy_price": buy, "sell_price": None,
+        }
+        for h, imp, buy in ((1, 3.0, 0.8), (2, 1.0, 1.2))
+    ]
+    (session,) = sessions(hours)
+    assert session["tariff_price"] == round((3 * 0.8 + 1 * 1.2) / 4, 4)
+    assert session["tariff_value_pln"] == 3.6
+    # Without tariff prices the fields stay empty.
+    for hour in hours:
+        hour["buy_price"] = None
+    assert sessions(hours)[0]["tariff_price"] is None
+
+
+async def test_history_takes_tariff_prices_from_energy_bill(hass, aioclient_mock, freezer):
+    registry = er.async_get(hass)
+    for key, price in (("buy_price", "1.4899"), ("sell_price", "unknown")):
+        entry = registry.async_get_or_create("sensor", "energy_bill", f"bill_entry_{key}")
+        hass.states.async_set(entry.entity_id, price)
+    freezer.move_to(READING + timedelta(seconds=30))
+    body = _body()
+    body["teraz"]["bateriaW"] = -3000
+    body["teraz"]["siecW"] = 3200
+    await _setup(hass, aioclient_mock, body)
+    later = READING + timedelta(minutes=5)
+    body = copy.deepcopy(body)
+    body["polaczenie"]["ostatniOdczyt"] = later.isoformat()
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(API_URL, json=body)
+    freezer.move_to(later + timedelta(seconds=30))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    attributes = _state(hass, "battery_activity").attributes
+    assert attributes["hours"][0]["buy_price"] == 1.4899
+    assert attributes["hours"][0]["sell_price"] is None
+    (session,) = attributes["sessions"]
+    assert session["tariff_price"] == 1.4899
+    assert session["tariff_value_pln"] == round(0.2667 * 1.4899, 2)

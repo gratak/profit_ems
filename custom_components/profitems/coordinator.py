@@ -7,7 +7,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -26,6 +26,9 @@ from .history import BatteryHistory
 from .prices import market_today
 
 _LOGGER = logging.getLogger(__name__)
+
+# The bill simulation integration whose tariff prices the battery history uses when available.
+ENERGY_BILL_DOMAIN = "energy_bill"
 
 type ProfitEmsConfigEntry = ConfigEntry[ProfitEmsCoordinator]
 
@@ -87,10 +90,36 @@ class ProfitEmsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         last_reading = dt_util.parse_datetime(reading) if reading else None
         self.update_interval = next_poll_delay(last_reading, now)
         self.energy.update(data)
-        self.history.update(data)
+        self.history.update(data, *self._tariff_prices())
         self._merge_plan(data.get("plan"), now)
         self._track_offline(data, connection.get("stan"), last_reading, now)
         return data
+
+    def _tariff_prices(self) -> tuple[float | None, float | None]:
+        """Buying and selling prices of your own tariff from the Energy Bill integration, if installed.
+
+        Energy Bill knows the price zones, distribution and VAT from your invoice, so the battery
+        history can show what charging from the grid really cost.
+        """
+        registry = er.async_get(self.hass)
+        prices: list[float | None] = []
+        for key in ("buy_price", "sell_price"):
+            entity_id = next(
+                (
+                    entry.entity_id
+                    for entry in registry.entities.values()
+                    if entry.platform == ENERGY_BILL_DOMAIN
+                    and entry.unique_id.endswith(f"_{key}")
+                    and not entry.disabled_by
+                ),
+                None,
+            )
+            state = self.hass.states.get(entity_id) if entity_id else None
+            try:
+                prices.append(float(state.state) if state else None)
+            except ValueError:  # unknown or unavailable
+                prices.append(None)
+        return prices[0], prices[1]
 
     def _merge_plan(self, plan: Any, now: datetime) -> None:
         """Keep today's earlier plan blocks in front of the plan the API sends now."""

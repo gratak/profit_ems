@@ -52,6 +52,8 @@ function demoBatteryHours(dayOffset, untilHour) {
       start: start.toISOString(), end: new Date(start.getTime() + 3600000).toISOString(),
       charge_kwh: charge, discharge_kwh: discharge, import_kwh: imp, export_kwh: exp,
       price: (dayOffset ? DEMO_PRICES[(h + 3) % 24] : DEMO_PRICES[h]), mode, soc_start: null, soc_end: null,
+      // A three-zone tariff (G13-like), gross, as the Energy Bill integration would report it.
+      buy_price: h >= 7 && h < 13 ? 1.18 : h >= 16 && h < 21 ? 1.49 : 0.72, sell_price: null,
     });
   }
   let soc = 30;
@@ -72,8 +74,13 @@ function demoSessions(hours) {
       out.push(x);
     }
     x.end = h.end; x.energy_kwh += e; x.grid_kwh += g; x.soc_end = h.soc_end; x.pe += e; x.v += e * h.price;
+    const tp = kind === "charging" ? h.buy_price : h.sell_price;
+    if (tp !== null && g > 0) { x.tk = (x.tk || 0) + g; x.tv = (x.tv || 0) + g * tp; }
   }
-  return out.map(({ pe, v, ...x }) => ({ ...x, average_price: pe ? +(v / pe).toFixed(4) : null, value_pln: pe ? +(x.grid_kwh * v / pe).toFixed(2) : null }));
+  return out.map(({ pe, v, tk, tv, ...x }) => ({
+    ...x, average_price: pe ? +(v / pe).toFixed(4) : null, value_pln: pe ? +(x.grid_kwh * v / pe).toFixed(2) : null,
+    tariff_price: tk ? +(tv / tk).toFixed(4) : null, tariff_value_pln: tk ? +tv.toFixed(2) : null,
+  }));
 }
 
 function demoHass(key, language = "pl") {
@@ -115,6 +122,17 @@ function demoHass(key, language = "pl") {
   const histHours = [...demoBatteryHours(-1, 24), ...demoBatteryHours(0, nowH)];
   add(P + "battery_activity", "battery_activity", s.bat < -30 ? "charging" : s.bat > 30 ? "discharging" : "idle",
     { hours: histHours, sessions: demoSessions(histHours) });
+  // The Energy Bill integration (bill simulation) next to ProfitEMS.
+  const addBill = (id, key, state, attributes = {}) => {
+    states[id] = { entity_id: id, state: String(state), attributes, last_updated: now.toISOString() };
+    entities[id] = { entity_id: id, device_id: "bill", platform: "energy_bill", translation_key: key };
+  };
+  const B = "sensor.rachunek_za_prad_";
+  addBill(B + "prognoza_rachunku", "forecast_to_pay", 409.46, { period: "09.11.2026–08.12.2026", days_elapsed: 26, days_total: 30, range_low: 389.67, range_high: 432.35, scheme: "net_billing" });
+  addBill(B + "do_zaplaty_dotychczas", "to_pay_so_far", 352.18);
+  addBill(B + "depozyt_prosumencki", "deposit_balance", 12.4);
+  addBill(B + "strefa_cenowa", "tariff_zone", nowH >= 16 && nowH < 21 ? "Popołudniowa zima" : nowH >= 7 && nowH < 13 ? "Przedpołudniowa" : "Pozostałe");
+  addBill(B + "cena_zakupu_teraz", "buy_price", nowH >= 16 && nowH < 21 ? 1.4899 : nowH >= 7 && nowH < 13 ? 1.18 : 0.72);
   add("binary_sensor.profitems_pe_26_0142_surplus", "pv_surplus_active", (s.nadW ?? 0) > 0 ? "on" : "off");
   add("binary_sensor.profitems_pe_26_0142_full", "battery_full", s.full ? "on" : "off");
   add("binary_sensor.profitems_pe_26_0142_cheapest", "cheapest_hour_now", nowH === minH ? "on" : "off");

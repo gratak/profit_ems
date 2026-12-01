@@ -45,6 +45,9 @@ class _Reading:
     price: float | None
     mode: str | None
     soc: float | None
+    # Prices from your own tariff (the Energy Bill integration), gross, when it is installed.
+    buy_price: float | None = None
+    sell_price: float | None = None
 
 
 def activity(hour: dict[str, Any]) -> str:
@@ -59,7 +62,9 @@ def sessions(hours: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Group consecutive hours of the same activity and system mode into sessions.
 
     Each session has its start and end, the energy the battery took in or gave out, how much of
-    it went through the grid, and the average RCE price weighted by that energy.
+    it went through the grid, and the average RCE price weighted by that energy. When the hours
+    carry prices from your own tariff (Energy Bill), the session also has the tariff price of the
+    grid energy (buying when charging, selling when discharging) and its value.
     """
     result: list[dict[str, Any]] = []
     for hour in hours:
@@ -86,6 +91,8 @@ def sessions(hours: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "grid_kwh": 0.0,
                 "_priced_kwh": 0.0,
                 "_value": 0.0,
+                "_tariff_kwh": 0.0,
+                "_tariff_value": 0.0,
                 "soc_start": hour["soc_start"],
             }
             result.append(session)
@@ -96,7 +103,15 @@ def sessions(hours: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if hour["price"] is not None:
             session["_priced_kwh"] += energy
             session["_value"] += energy * hour["price"]
+        tariff = hour.get("buy_price") if kind == CHARGING else hour.get("sell_price")
+        if tariff is not None and grid > 0:
+            session["_tariff_kwh"] += grid
+            session["_tariff_value"] += grid * tariff
     for session in result:
+        tariff_kwh = session.pop("_tariff_kwh")
+        tariff_value = session.pop("_tariff_value")
+        session["tariff_price"] = round(tariff_value / tariff_kwh, 4) if tariff_kwh else None
+        session["tariff_value_pln"] = round(tariff_value, 2) if tariff_kwh else None
         priced = session.pop("_priced_kwh")
         value = session.pop("_value")
         session["average_price"] = round(value / priced, 4) if priced else None
@@ -124,7 +139,14 @@ class BatteryHistory:
         self.hours = list(stored.get("hours", []))
         if (last := stored.get("last")) and (time := dt_util.parse_datetime(last["time"])):
             self._last = _Reading(
-                time, last.get("battery_w"), last.get("grid_w"), last.get("price"), last.get("mode"), last.get("soc")
+                time,
+                last.get("battery_w"),
+                last.get("grid_w"),
+                last.get("price"),
+                last.get("mode"),
+                last.get("soc"),
+                last.get("buy_price"),
+                last.get("sell_price"),
             )
 
     def _data_to_save(self) -> dict[str, Any]:
@@ -139,11 +161,21 @@ class BatteryHistory:
                 "price": last.price,
                 "mode": last.mode,
                 "soc": last.soc,
+                "buy_price": last.buy_price,
+                "sell_price": last.sell_price,
             },
         }
 
-    def update(self, data: dict[str, Any]) -> bool:
-        """Add the energy since the previous reading to its hour. Return True when anything changed."""
+    def update(
+        self,
+        data: dict[str, Any],
+        buy_price: float | None = None,
+        sell_price: float | None = None,
+    ) -> bool:
+        """Add the energy since the previous reading to its hour. Return True when anything changed.
+
+        buy_price and sell_price are the current prices of your own tariff, when known.
+        """
         reading_time = (data.get("polaczenie") or {}).get("ostatniOdczyt")
         time = dt_util.parse_datetime(reading_time) if reading_time else None
         if time is None:
@@ -159,6 +191,8 @@ class BatteryHistory:
             _number((data.get("ceny") or {}).get("teraz")),
             (data.get("system") or {}).get("tryb"),
             _number(now_values.get("socPct")),
+            buy_price,
+            sell_price,
         )
         if (
             last is not None
@@ -207,10 +241,15 @@ class BatteryHistory:
                 "mode": reading.mode,
                 "soc_start": reading.soc,
                 "soc_end": reading.soc,
+                "buy_price": reading.buy_price,
+                "sell_price": reading.sell_price,
             }
             self.hours.append(hour)
         if reading.mode:
             hour["mode"] = reading.mode
+        for key, value in (("buy_price", reading.buy_price), ("sell_price", reading.sell_price)):
+            if hour.get(key) is None and value is not None:
+                hour[key] = value
         return hour
 
     def _prune(self, now: datetime) -> None:
