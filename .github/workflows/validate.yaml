@@ -13,6 +13,10 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
+          # GitHub does not recognise the PolyForm Noncommercial license (it reports NOASSERTION),
+          # so this check cannot pass. It matters only for the default HACS list, not for installing
+          # from this repository as a custom repository.
+          ignore: license
   hassfest:
     runs-on: ubuntu-latest
     steps:
