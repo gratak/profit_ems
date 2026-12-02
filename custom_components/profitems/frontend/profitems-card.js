@@ -7,7 +7,7 @@
  * Copyright (c) 2026 gratak. PolyForm Noncommercial License 1.0.0, see LICENSE.
  */
 (() => {
-  const CARD_VERSION = "0.4.0";
+  const CARD_VERSION = "0.5.0";
   const TZ = "Europe/Warsaw";
   const SVG = "http://www.w3.org/2000/svg";
 
@@ -61,6 +61,10 @@
         price_resolution: "Ceny", show_status: "Status", show_moment: "Opis chwili", show_prices: "Ceny i plan",
         show_value: "Bilans dnia", show_history: "Praca magazynu", show_bill: "Rachunek (Energy Bill)", show_signals: "Sygnały", load_fonts: "Czcionki motywu z Google Fonts",
         auto: "Jak w danych (godzina albo 15 minut)", hour: "Uśrednione do godzin",
+        appearance: "Wygląd (motyw ProfitEMS)", apAuto: "Jak Home Assistant", apLight: "Jasny", apDark: "Ciemny",
+        layout: "Układ", layAuto: "Obok siebie na szerokim ekranie", layStack: "Zawsze jeden pod drugim",
+        sections: "Sekcje i ich kolejność", up: "Wyżej", down: "Niżej",
+        sec: { status: "Status", moment: "Opis chwili", prices: "Ceny i plan", value: "Zysk dziś", bill: "Rachunek (Energy Bill)", history: "Praca magazynu", signals: "Sygnały" },
       },
     },
     en: {
@@ -111,6 +115,10 @@
         price_resolution: "Prices", show_status: "Status", show_moment: "Moment", show_prices: "Prices and plan",
         show_value: "Today's balance", show_history: "Battery activity", show_bill: "Bill (Energy Bill)", show_signals: "Signals", load_fonts: "Theme fonts from Google Fonts",
         auto: "As in the data (hour or 15 minutes)", hour: "Averaged to hours",
+        appearance: "Appearance (ProfitEMS theme)", apAuto: "Like Home Assistant", apLight: "Light", apDark: "Dark",
+        layout: "Layout", layAuto: "Side by side on a wide screen", layStack: "Always stacked",
+        sections: "Sections and their order", up: "Up", down: "Down",
+        sec: { status: "Status", moment: "Moment", prices: "Prices and plan", value: "Profit today", bill: "Bill (Energy Bill)", history: "Battery activity", signals: "Signals" },
       },
     },
   };
@@ -161,10 +169,23 @@
         num: '"Manrope", "Segoe UI", Roboto, system-ui, sans-serif',
         head: '"Manrope", "Segoe UI", Roboto, system-ui, sans-serif', "head-w": "800", "head-ls": "0",
         shadow: "0 1px 2px rgba(15,23,42,.06), 0 12px 32px rgba(15,23,42,.08)", frame: "#e2e8f0", r: "20px", tr: "14px",
+        "pe-battery": "#0f172a", "pe-battery-edge": "#0f172a", "pe-node": "#ffffff", "pe-home": "#64748b",
       },
       cheap: "#10b981", dear: "#0f172a", gridline: "#e2e8f0", label: "#94a3b8", past: 0.3, barR: 3,
       modes: { samokonsumpcja: "#10b981", ladowanie_z_sieci: "#3b82f6", sprzedaz: "#f59e0b", rezerwa: "#0f172a", ladowanie_ograniczone: "#6ee7b7", zasilanie_domu: "#34d399", blokada_oddawania: "#94a3b8", wstrzymany: "#cbd5e1", obserwacja: "#e2e8f0" },
       fonts: "family=Manrope:wght@500;700;800",
+      // Used when Home Assistant runs in dark mode (or appearance: dark).
+      dark: {
+        vars: {
+          bg: "#0b1220", surface: "#111a2e", border: "#1e2a44", text: "#e2e8f0", muted: "#94a3b8", accent: "#10b981",
+          pv: "#fbbf24", bat: "#10b981", grid: "#60a5fa", home: "#e2e8f0", track: "#1e2a44", "tab-on-bg": "#10b981", "tab-on": "#0b1220",
+          warn: "#fbbf24", "warn-soft": "rgba(251,191,36,.1)", bad: "#f87171", on: "#34d399", "on-bg": "rgba(16,185,129,.12)", "on-border": "rgba(16,185,129,.45)",
+          plain: "#0b1220", good: "#34d399", shadow: "0 12px 32px rgba(0,0,0,.35)", frame: "#1e2a44",
+          "pe-battery": "#16213a", "pe-battery-edge": "#10b981", "pe-node": "#111a2e", "pe-home": "#94a3b8",
+        },
+        cheap: "#10b981", dear: "#e2e8f0", gridline: "#1e2a44", label: "#64748b",
+        modes: { rezerwa: "#64748b", obserwacja: "#334155", wstrzymany: "#475569", blokada_oddawania: "#475569" },
+      },
     },
     foundation: {
       name: "Foundation",
@@ -187,6 +208,11 @@
 
   // The ProfitEMS mark from the logo, used with PROFITEMS Sp. z o.o.'s permission.
   const BRAND_MARK = "data:image/png;base64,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";
+
+  // Sections of the card below the picture, in the default order.
+  const SECTIONS = ["status", "moment", "prices", "value", "bill", "history", "signals"];
+  // Below this card width the sections stack; above it the picture sits beside them.
+  const WIDE_FROM = 760;
 
   // Entities of the integration, found by their translation key (battery level by device class).
   const KEYS = [
@@ -228,7 +254,8 @@
       if (config.theme && !THEMES[config.theme]) throw new Error(`Unknown theme: ${config.theme}`);
       this._config = {
         theme: "diorama", show_weather: true, price_resolution: "auto", show_status: true, show_moment: true,
-        show_prices: true, show_value: true, show_history: true, show_bill: true, show_signals: true, load_fonts: false, ...config,
+        show_prices: true, show_value: true, show_history: true, show_bill: true, show_signals: true, load_fonts: false,
+        appearance: "auto", layout: "auto", ...config,
       };
       this._sel = null;
       this._day = "today";
@@ -243,14 +270,47 @@
       if (sig !== this._sig) { this._sig = sig; this._render(); }
     }
 
+    // Sections to show, in order: the "sections" list when given, otherwise the default order
+    // without those switched off with show_* (older configurations).
+    get _sections() {
+      const c = this._config;
+      if (Array.isArray(c.sections)) return c.sections.filter((k) => SECTIONS.includes(k));
+      return SECTIONS.filter((k) => c[`show_${k}`] !== false);
+    }
+
+    // The ProfitEMS theme follows Home Assistant's dark mode unless appearance says otherwise.
+    _theme() {
+      const base = THEMES[this._config.theme];
+      const ap = this._config.appearance;
+      const dark = ap === "dark" || (ap !== "light" && Boolean(this._hass?.themes?.darkMode));
+      if (!base.dark || !dark) return { theme: base, dark: false };
+      const v = base.dark;
+      return {
+        dark: true,
+        theme: {
+          ...base, vars: { ...base.vars, ...v.vars }, modes: { ...base.modes, ...(v.modes || {}) },
+          cheap: v.cheap ?? base.cheap, dear: v.dear ?? base.dear, gridline: v.gridline ?? base.gridline, label: v.label ?? base.label,
+        },
+      };
+    }
+
     connectedCallback() {
+      // Re-render when the card crosses the width at which the picture moves beside the sections.
+      if (!this._resize && window.ResizeObserver) {
+        this._resize = new ResizeObserver((entries) => {
+          const wide = entries[0].contentRect.width >= WIDE_FROM;
+          if (wide !== this._wide) { this._wide = wide; this._render(); }
+        });
+      }
+      this._resize?.observe(this);
       // The "now" marker and the reading's age move even when no entity changes.
       this._tick = setInterval(() => { this._sig = null; this._render(); }, 60000);
     }
-    disconnectedCallback() { clearInterval(this._tick); }
+    disconnectedCallback() { clearInterval(this._tick); this._resize?.disconnect(); }
 
     getCardSize() { return 12; }
     getGridOptions() { return { columns: 12, min_columns: 6 }; }
+    getLayoutOptions() { return { grid_columns: 4, grid_min_columns: 2 }; }
 
     get _t() {
       const lang = (this._config?.language || this._hass?.locale?.language || this._hass?.language || "pl").slice(0, 2);
@@ -310,7 +370,7 @@
       if (w) ids.push(w);
       for (const e of Object.values(hass.entities || {})) if (e.platform === "energy_bill") ids.push(e.entity_id);
       ids.push("sun.sun");
-      return ids.map((id) => hass.states[id]?.last_updated || "").join("|");
+      return ids.map((id) => hass.states[id]?.last_updated || "").join("|") + `|${hass.themes?.darkMode}`;
     }
 
     // ---------------------------------------------------------- data
@@ -396,8 +456,9 @@
     _render() {
       if (!this._config) return;
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });
-      const root = this.shadowRoot, theme = THEMES[this._config.theme], t = this._t;
+      const root = this.shadowRoot, t = this._t;
       if (!this._hass) { root.innerHTML = ""; return; }
+      const { theme, dark } = this._theme();
       const d = this._data();
       const vars = Object.entries(theme.vars).map(([k, v]) => `--c-${k}:${v}`).join(";");
       let inner;
@@ -405,18 +466,26 @@
         inner = `<div class="empty"><b>${esc(t.noData)}</b><span>${esc(t.pickDevice)}</span></div>`;
       } else {
         const c = this._config, m = this._moment(d);
-        inner = `${this[`_hero_${c.theme}`](theme, d)}
-          <div class="body">
-            ${c.show_status ? this._status(theme, d) : ""}
-            ${c.show_moment ? `<p class="moment" data-label="${esc(t.forecast)}">${esc(m.main)}${m.next ? `<small>${esc(m.next)}</small>` : ""}</p>` : ""}
-            ${c.show_prices ? this._timeline(theme, d) : ""}
-            ${c.show_value && d.value.hasValue ? this._value(d) : ""}
-            ${c.show_bill && d.bill ? this._billSection(d) : ""}
-            ${c.show_history && d.history ? this._history(theme, d) : ""}
-            ${c.show_signals ? this._signals(d) : ""}
-          </div>`;
+        const render = {
+          status: () => this._status(theme, d),
+          moment: () => `<p class="moment" data-label="${esc(t.forecast)}">${esc(m.main)}${m.next ? `<small>${esc(m.next)}</small>` : ""}</p>`,
+          prices: () => this._timeline(theme, d),
+          value: () => (d.value.hasValue ? this._value(d) : ""),
+          bill: () => (d.bill ? this._billSection(d) : ""),
+          history: () => (d.history ? this._history(theme, d) : ""),
+          signals: () => this._signals(d),
+        };
+        const keys = this._sections;
+        // Wide: status and the moment stay under the picture; the other sections flow in columns beside it.
+        const wide = c.layout !== "stack" && this._wide;
+        const leadKeys = wide ? keys.filter((k) => k === "status" || k === "moment") : [];
+        const html = (list) => list.map((k) => render[k]()).filter(Boolean).join("");
+        inner = `<div class="wrap${wide ? " wide" : ""}">
+          <div class="lead">${this[`_hero_${c.theme}`](theme, d)}${leadKeys.length ? `<div class="body">${html(leadKeys)}</div>` : ""}</div>
+          <div class="body main">${html(keys.filter((k) => !leadKeys.includes(k)))}</div>
+        </div>`;
       }
-      root.innerHTML = `<style>${STYLES}</style><ha-card class="card t-${this._config.theme}" style='${vars}'>${inner}</ha-card>`;
+      root.innerHTML = `<style>${STYLES}</style><ha-card class="card t-${this._config.theme}${dark ? " dark" : ""}" style='${vars}'>${inner}</ha-card>`;
       this._bind();
     }
 
@@ -885,7 +954,7 @@
       const flow = (path, w, color, rev) => `<path d="${path}" stroke="${V.track}" stroke-width="4" fill="none" stroke-linecap="round"/>
         <path class="flow${Math.abs(w) > 30 ? " run" : ""}${rev ? " rev" : ""}" style="--t:${durFor(w)}" d="${path}" stroke="${color}" stroke-width="4" stroke-dasharray="1 9" opacity="${Math.abs(w) > 30 ? 1 : 0}"/>`;
       const node = (cx, cy, color, label, value, sub) => `
-        <circle cx="${cx}" cy="${cy}" r="34" fill="#ffffff" stroke="${color}" stroke-width="2.5"/>
+        <circle cx="${cx}" cy="${cy}" r="34" fill="var(--c-pe-node)" stroke="${color}" stroke-width="2.5"/>
         <text x="${cx}" y="${cy - 9}" text-anchor="middle" class="pl">${label}</text>
         <text x="${cx}" y="${cy + 9}" text-anchor="middle" class="pv">${value}</text>
         ${sub ? `<text x="${cx}" y="${cy + 52}" text-anchor="middle" class="ps" fill="${color}">${sub}</text>` : ""}`;
@@ -898,10 +967,10 @@
         <linearGradient id="pe-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".55"/><stop offset="1" stop-color="#10b981" stop-opacity=".25"/></linearGradient></defs>
         ${wx}
         ${flow(`M84 82 C110 82 112 110 ${bx} 118`, pv, V.pv, false)}
-        ${flow(`M${bx + bw} 118 C248 110 250 82 276 82`, d.dom ?? 0, "#64748b", false)}
+        ${flow(`M${bx + bw} 118 C248 110 250 82 276 82`, d.dom ?? 0, "var(--c-pe-home)", false)}
         ${d.island ? `<path d="M${bx + bw} 186 C250 192 252 200 276 200" stroke="${V.bad}" stroke-width="2.5" stroke-dasharray="4 6" fill="none" opacity=".7"/>` : flow(`M${bx + bw} 186 C250 192 252 200 276 200`, siec, V.grid, siec > 0)}
-        <rect x="${bx + bw / 2 - 17}" y="${by - 13}" width="34" height="18" rx="5" fill="#0f172a"/>
-        <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="26" fill="#0f172a"/>
+        <rect x="${bx + bw / 2 - 17}" y="${by - 13}" width="34" height="18" rx="5" fill="var(--c-pe-battery-edge)"/>
+        <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="26" fill="var(--c-pe-battery)" stroke="var(--c-pe-battery-edge)" stroke-width="1.5"/>
         <g clip-path="url(#pe-body)">
           <rect class="pe-level" x="${bx}" y="${level.toFixed(1)}" width="${bw}" height="${(by + bh - level).toFixed(1)}" fill="url(#pe-fill)"/>
           ${soc > 0 && soc < 100 ? `<rect x="${bx}" y="${level.toFixed(1)}" width="${bw}" height="2" fill="#34d399"/>` : ""}
@@ -911,7 +980,7 @@
         <text x="${bx + bw / 2}" y="${by + 137}" text-anchor="middle" class="pbat">${esc(batState)}</text>
         ${batPower ? `<text x="${bx + bw / 2}" y="${by + 151}" text-anchor="middle" class="pbat">${batPower}</text>` : ""}
         ${node(50, 82, V.pv, pl ? "PANELE" : "SOLAR", this._kw(d.pv), "")}
-        ${node(310, 82, "#64748b", pl ? "DOM" : "HOME", this._kw(d.dom), "")}
+        ${node(310, 82, "var(--c-pe-home)", pl ? "DOM" : "HOME", this._kw(d.dom), "")}
         ${node(310, 200, d.island ? "#94a3b8" : V.grid, pl ? "SIEĆ" : "GRID", d.island ? "—" : this._kw(d.siec), gridSub)}
       </svg>`;
       const wtext = this._weatherText(d);
@@ -940,6 +1009,11 @@
     .empty { padding: 24px; display: grid; gap: 6px; }
     .empty span { color: var(--c-muted); font-size: 13px; }
     .body { display: grid; gap: 14px; padding: 16px; position: relative; }
+    .body:empty { display: none; }
+    .wrap.wide { display: grid; grid-template-columns: minmax(340px, 400px) minmax(0, 1fr); align-items: start; }
+    .wrap.wide .body.main { display: block; column-width: 330px; column-gap: 14px; }
+    .wrap.wide .body.main > * { break-inside: avoid; margin-bottom: 14px; }
+    .wrap.wide .lead { position: sticky; top: 0; }
     .status { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; align-items: center; font-size: 12.5px; }
     .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--c-surface);
       border: 1px solid var(--c-border); white-space: nowrap; }
@@ -1073,7 +1147,7 @@
     .pe-logo { width: 34px; height: 34px; padding: 6px; box-sizing: border-box; border-radius: 10px; background: #0f172a; object-fit: contain; }
     .pe-head h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
     .pe-head small { display: block; color: var(--c-muted); font-size: 12px; }
-    .pe-time { margin-left: auto; padding: 4px 10px; border-radius: 999px; background: #ffffff; border: 1px solid var(--c-border); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .pe-time { margin-left: auto; padding: 4px 10px; border-radius: 999px; background: var(--c-surface); border: 1px solid var(--c-border); font-size: 12px; font-weight: 700; white-space: nowrap; }
     .pe-svg { display: block; width: 100%; height: auto; }
     .pe-svg .pl { font-size: 8px; font-weight: 700; letter-spacing: 1.2px; fill: var(--c-muted); font-family: var(--c-font); }
     .pe-svg .pv { font-size: 13px; font-weight: 800; fill: var(--c-text); font-family: var(--c-num); }
@@ -1081,7 +1155,7 @@
     .pe-svg .psoc { font-size: 30px; font-weight: 800; fill: #ffffff; font-family: var(--c-num); }
     .pe-svg .pbat { font-size: 10.5px; font-weight: 700; fill: #a7f3d0; font-family: var(--c-font); }
     .pe-level { transition: y .8s ease, height .8s ease; }
-    .t-profitems .pill.mode { border-color: #a7f3d0; }
+    .t-profitems .pill.mode { border-color: var(--c-on-border); }
     .t-foundation .fnd-head { text-align: center; padding: 22px 16px 0; display: grid; gap: 4px; }
     .fnd-head small { font-family: var(--c-head); letter-spacing: .42em; font-size: 10.5px; color: var(--c-accent); }
     .fnd-head h2 { margin: 0; font-family: var(--c-head); font-weight: 400; font-size: 30px; letter-spacing: .14em; }
@@ -1106,32 +1180,93 @@
     setConfig(config) { this._config = config; this._render(); }
     set hass(hass) { this._hass = hass; if (this._form) this._form.hass = hass; else this._render(); }
 
+    get _ed() {
+      const lang = (this._hass?.locale?.language || this._hass?.language || "pl").slice(0, 2);
+      return (TEXTS[lang] || TEXTS.en).ed;
+    }
+
+    _changed(config) {
+      this._config = config;
+      this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+      this._renderSections();
+    }
+
+    // The sections the card shows, in order, and those switched off after them.
+    _order() {
+      const c = this._config;
+      const shown = Array.isArray(c.sections) ? c.sections.filter((k) => SECTIONS.includes(k)) : SECTIONS.filter((k) => c[`show_${k}`] !== false);
+      return { shown, hidden: SECTIONS.filter((k) => !shown.includes(k)) };
+    }
+
+    _setSections(shown) {
+      const config = { ...this._config, sections: shown };
+      for (const k of SECTIONS) delete config[`show_${k}`];  // the list replaces the old switches
+      this._changed(config);
+    }
+
     _render() {
       if (!this._hass || !this._config) return;
-      const lang = (this._hass.locale?.language || this._hass.language || "pl").slice(0, 2);
-      const ed = (TEXTS[lang] || TEXTS.en).ed;
+      const ed = this._ed;
       if (!this._form) {
+        this.innerHTML = `<style>
+          .pe-sections { margin-top: 16px; }
+          .pe-sections h4 { margin: 0 0 8px; font-size: 14px; font-weight: 500; }
+          .pe-sections ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--divider-color, #e0e0e0); border-radius: 8px; }
+          .pe-sections li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-top: 1px solid var(--divider-color, #e0e0e0); }
+          .pe-sections li:first-child { border-top: 0; }
+          .pe-sections li.off span { opacity: .5; }
+          .pe-sections span { flex: 1; }
+          .pe-sections button { border: 1px solid var(--divider-color, #ccc); background: none; color: inherit; border-radius: 6px; width: 30px; height: 28px; cursor: pointer; font-size: 14px; }
+          .pe-sections button:disabled { opacity: .3; cursor: default; }
+        </style><div class="form"></div><div class="pe-sections"></div>`;
         this._form = document.createElement("ha-form");
-        this._form.computeLabel = (s) => ed[s.name] || s.name;
-        this._form.addEventListener("value-changed", (e) => {
-          this._config = e.detail.value;
-          this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config }, bubbles: true, composed: true }));
-        });
-        this.appendChild(this._form);
+        this._form.computeLabel = (s) => this._ed[s.name] || s.name;
+        this._form.addEventListener("value-changed", (e) => this._changed(e.detail.value));
+        this.querySelector(".form").appendChild(this._form);
       }
       this._form.hass = this._hass;
       this._form.schema = [
         { name: "device", selector: { device: { integration: "profitems" } } },
         { name: "theme", selector: { select: { mode: "dropdown", options: Object.entries(THEMES).map(([value, th]) => ({ value, label: th.name })) } } },
+        { name: "appearance", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: ed.apAuto }, { value: "light", label: ed.apLight }, { value: "dark", label: ed.apDark }] } } },
+        { name: "layout", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: ed.layAuto }, { value: "stack", label: ed.layStack }] } } },
         { name: "title", selector: { text: {} } },
         { name: "weather_entity", selector: { entity: { domain: "weather" } } },
         { name: "price_resolution", selector: { select: { options: [{ value: "auto", label: ed.auto }, { value: "hour", label: ed.hour }] } } },
-        { type: "grid", name: "", schema: ["show_weather", "show_status", "show_moment", "show_prices", "show_value", "show_history", "show_bill", "show_signals", "load_fonts"].map((name) => ({ name, selector: { boolean: {} } })) },
+        { type: "grid", name: "", schema: ["show_weather", "load_fonts"].map((name) => ({ name, selector: { boolean: {} } })) },
       ];
       this._form.data = {
-        theme: "diorama", show_weather: true, price_resolution: "auto", show_status: true, show_moment: true,
-        show_prices: true, show_value: true, show_history: true, show_bill: true, show_signals: true, load_fonts: false, ...this._config,
+        theme: "diorama", appearance: "auto", layout: "auto", show_weather: true, price_resolution: "auto", load_fonts: false, ...this._config,
       };
+      this._renderSections();
+    }
+
+    _renderSections() {
+      const box = this.querySelector(".pe-sections");
+      if (!box) return;
+      const ed = this._ed, { shown, hidden } = this._order();
+      const row = (k, i, on) => `<li class="${on ? "" : "off"}" data-k="${k}">
+        <input type="checkbox" ${on ? "checked" : ""} aria-label="${esc(ed.sec[k])}">
+        <span>${esc(ed.sec[k])}</span>
+        <button data-move="-1" title="${esc(ed.up)}" ${!on || i === 0 ? "disabled" : ""}>↑</button>
+        <button data-move="1" title="${esc(ed.down)}" ${!on || i === shown.length - 1 ? "disabled" : ""}>↓</button>
+      </li>`;
+      box.innerHTML = `<h4>${esc(ed.sections)}</h4><ul>${shown.map((k, i) => row(k, i, true)).join("")}${hidden.map((k) => row(k, -1, false)).join("")}</ul>`;
+      box.querySelectorAll("li").forEach((li) => {
+        const k = li.dataset.k;
+        li.querySelector("input").addEventListener("change", (e) => {
+          const list = shown.filter((x) => x !== k);
+          if (e.target.checked) list.push(k);
+          this._setSections(list);
+        });
+        li.querySelectorAll("button").forEach((btn) => btn.addEventListener("click", () => {
+          const i = shown.indexOf(k), j = i + Number(btn.dataset.move);
+          if (i < 0 || j < 0 || j >= shown.length) return;
+          const list = [...shown];
+          [list[i], list[j]] = [list[j], list[i]];
+          this._setSections(list);
+        }));
+      });
     }
   }
 
@@ -1141,7 +1276,7 @@
   if (!window.customCards.some((c) => c.type === "profitems-card")) {
     window.customCards.push({
       type: "profitems-card", name: "ProfitEMS", preview: true,
-      description: "Przepływ energii, ceny RCE z planem pracy i bilans dnia w motywach Diorama, Aurora i Foundation.",
+      description: "Przepływ energii, ceny RCE z planem pracy, zysk dnia i praca magazynu w motywach ProfitEMS, Diorama, Aurora i Foundation.",
       documentationURL: "https://github.com/gratak/profit_ems",
     });
   }

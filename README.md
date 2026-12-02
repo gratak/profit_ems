@@ -53,7 +53,9 @@ weather_entity: weather.dom
 | `weather_entity` | pierwsza encja `weather.*` | Pogoda pokazywana w motywie: chmury, deszcz, śnieg, mgła, burza |
 | `show_weather` | `true` | `false` wyłącza pogodę w motywie |
 | `price_resolution` | `auto` | `hour` uśrednia ceny 15-minutowe do godzin |
-| `show_status`, `show_moment`, `show_prices`, `show_value`, `show_bill`, `show_history`, `show_signals` | `true` | Sekcje karty (`show_bill` tylko z Energy Bill) |
+| `sections` | wszystkie | Sekcje i ich kolejność, np. `[prices, value, bill, history]`. Dostępne: `status`, `moment`, `prices`, `value`, `bill` (tylko z Energy Bill), `history`, `signals`. W edytorze: lista z przełącznikami i strzałkami |
+| `layout` | `auto` | `auto`: na szerokim miejscu (od ok. 760 px, np. widok panelu albo szeroka sekcja) obraz z przepływem stoi po lewej, a sekcje układają się obok w kolumnach. `stack`: zawsze jedna pod drugą |
+| `appearance` | `auto` | Motyw ProfitEMS: `auto` (jak tryb jasny/ciemny Home Assistant), `light` albo `dark` |
 | `load_fonts` | `false` | `true` pobiera czcionki motywu z Google Fonts. Domyślnie karta używa czcionek urządzenia i z niczym się nie łączy |
 | `language` | język Home Assistant | `pl` albo `en` |
 
