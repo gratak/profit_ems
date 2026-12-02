@@ -2,6 +2,11 @@
 
 Wersje tej rozszerzonej integracji. Numeracja jest wspólna z oficjalną integracją ProfitEMS do wersji 0.1.0; od 0.2.0 to wersje tego repozytorium.
 
+## 0.5.1 (2026-12-02)
+
+- Wyraźna informacja, że projekt jest nieoficjalny i niepowiązany z PROFITEMS Sp. z o.o.: w README, w nazwie integracji i karty („ProfitEMS (nieoficjalna)”) oraz na stronie demo.
+- Opis warunków użycia logo i znaku ProfitEMS: za zgodą PROFITEMS Sp. z o.o., wyłącznie do użytku prywatnego i niekomercyjnego, z możliwością cofnięcia zgody.
+
 ## 0.5.0 (2026-12-02)
 
 ### Karta

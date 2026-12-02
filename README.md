@@ -2,7 +2,9 @@
 
 Propozycja rozwoju integracji [ProfitEMS](https://profitems.pl): co jeszcze może pokazać Home Assistant i jak może to wyglądać. Dane instalacji z bramką EMS Connect trafiają do Home Assistant jako czujniki, liczniki energii, kalendarz planu i własna karta do dashboardu. Wszystko korzysta z obecnego API ProfitEMS, bez żadnych zmian po stronie serwera.
 
-Integracja tylko odczytuje dane. Nie steruje falownikiem ani magazynem energii: o ich pracy decyduje system ProfitEMS. Projekt nie jest powiązany z PROFITEMS Sp. z o.o.
+> **Projekt nieoficjalny.** Ta integracja i karta nie są produktem PROFITEMS Sp. z o.o. ani nie są z nią powiązane. Firma nie odpowiada za ich działanie i nie udziela do nich wsparcia.
+
+Integracja tylko odczytuje dane. Nie steruje falownikiem ani magazynem energii: o ich pracy decyduje system ProfitEMS.
 
 **[Zobacz kartę w przeglądarce](https://gratak.github.io/profit_ems/demo/)**: demo na przykładowych danych, bez instalacji.
 
@@ -152,8 +154,12 @@ Błędy i propozycje zgłaszaj w zakładce [Issues](https://github.com/gratak/pr
 
 [PolyForm Noncommercial 1.0.0](LICENSE). Pierwotna integracja ProfitEMS jest na licencji MIT, zobacz [LICENSE-MIT-PROFITEMS](LICENSE-MIT-PROFITEMS).
 
-Nazwa i logo ProfitEMS należą do PROFITEMS Sp. z o.o.
+### Nazwa i logo ProfitEMS
+
+Nazwa, logo i znak ProfitEMS należą do PROFITEMS Sp. z o.o. Logo i znak są użyte w tym projekcie (ikony integracji, motyw karty ProfitEMS) za zgodą PROFITEMS Sp. z o.o., wyłącznie do użytku prywatnego i niekomercyjnego. Zgoda może zostać cofnięta; wtedy motyw z logo zostanie z projektu usunięty. Licencja tego repozytorium nie obejmuje nazwy, logo ani znaku ProfitEMS.
+
+Projekt jest nieoficjalny i niepowiązany z PROFITEMS Sp. z o.o.
 
 ## In English
 
-Unofficial, extended ProfitEMS integration for Home Assistant, read-only. It adds a dashboard card with three themes (Diorama, Aurora, Foundation) that follow the weather, energy counters for the Energy dashboard, value at RCE prices, a plan calendar, a cheapest-window service and blueprints. License: PolyForm Noncommercial 1.0.0; the original ProfitEMS integration is MIT-licensed, see LICENSE-MIT-PROFITEMS.
+**Unofficial** extended ProfitEMS integration for Home Assistant, read-only, not affiliated with PROFITEMS Sp. z o.o. It adds a dashboard card with three themes (Diorama, Aurora, Foundation) that follow the weather, energy counters for the Energy dashboard, value at RCE prices, a plan calendar, a cheapest-window service and blueprints. License: PolyForm Noncommercial 1.0.0; the original ProfitEMS integration is MIT-licensed, see LICENSE-MIT-PROFITEMS. The ProfitEMS name, logo and mark belong to PROFITEMS Sp. z o.o. and are used with its revocable permission for private, noncommercial use only; the license does not cover them.
