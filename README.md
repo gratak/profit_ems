@@ -140,6 +140,10 @@ Import: **Ustawienia → Automatyzacje i sceny → Blueprinty → Importuj bluep
 
 Moc urządzeń dobierz do swojej instalacji i przepisów dotyczących jej pracy. Za działanie automatyzacji i podłączonych urządzeń odpowiada użytkownik.
 
+## Zmiany
+
+Historia wersji jest w pliku [CHANGELOG.md](CHANGELOG.md).
+
 ## Zgłoszenia
 
 Błędy i propozycje zgłaszaj w zakładce [Issues](https://github.com/gratak/profit_ems/issues). Dołącz diagnostykę: **Ustawienia → Urządzenia i usługi → ProfitEMS → ⋮ → Pobierz diagnostykę**. Klucz dostępu nie trafia do pliku.
